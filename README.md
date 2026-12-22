@@ -8,6 +8,6 @@ Predicts the Remaining Useful Life (RUL) of turbofan engines using NASA's C-MAPS
 3. `jupyter notebook`, open `notebooks/engine_rul.ipynb`, then Run All
 
 ## Results
-Add your final MAE, RMSE and R2 here.
+  {'MAE': 14.878, 'RMSE': 20.466, 'R2': 0.739}.
 
 ![RUL prediction](results/rul_prediction.png)
