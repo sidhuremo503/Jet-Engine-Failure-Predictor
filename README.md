@@ -1,45 +1,63 @@
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0B0D12&height=190&section=header&text=JET%20ENGINE%20FAILURE%20PREDICTOR&fontSize=32&fontColor=F5C842&fontAlignY=40&desc=Predicting%20Engine%20Health%20Before%20Failure&descSize=16&descColor=FFFFFF&descAlignY=65" width="100%"/>
-
-### Machine Learning | Predictive Maintenance | Aerospace
-
-**Can we estimate when an aircraft engine will fail using its sensor data?**
-
-This project uses machine learning to estimate the Remaining Useful Life (RUL) of aircraft turbofan engines using NASA's C-MAPSS degradation dataset.
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0B0D12&height=190&section=header&text=AIRCRAFT%20ENGINE%20FAILURE%20PREDICTION&fontSize=30&fontColor=F5C842&fontAlignY=38&desc=Predicting%20Remaining%20Useful%20Life%20Using%20Machine%20Learning&descSize=14&descColor=FFFFFF&descAlignY=65" width="100%"/>
 
 <br/>
 
-[Dataset](https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/) · [Source Code](https://github.com/sidhuremo503/Jet-Engine-Failure-Predictor)
+**NASA C-MAPSS · FD001 · PREDICTIVE MAINTENANCE · REGRESSION**
+
+<br/>
+
+<img src="https://img.shields.io/badge/Python-3.x-3776AB?style=flat-square&logo=python&logoColor=white"/>
+<img src="https://img.shields.io/badge/Scikit--learn-Machine%20Learning-F7931E?style=flat-square&logo=scikitlearn&logoColor=white"/>
+<img src="https://img.shields.io/badge/Dataset-NASA-CB2027?style=flat-square"/>
+<img src="https://img.shields.io/badge/Problem-Regression-8A2BE2?style=flat-square"/>
 
 </div>
 
 ---
 
-# 1. The Problem
+# Aircraft Engine Failure Prediction
 
-An aircraft engine does not usually fail without showing signs of degradation.
+### Predicting how much useful life an aircraft engine has left before failure.
 
-As an engine operates, its internal components gradually wear down. Changes in temperature, pressure and other operating conditions can provide useful information about its health.
+Aircraft engines operate under demanding conditions, and their components gradually degrade with usage. Detecting these degradation patterns early can help make maintenance decisions more informed.
 
-Airlines need to understand not only whether an engine is currently functioning, but also how much useful operating life it has left.
+In this project, I use historical sensor measurements from NASA's C-MAPSS turbofan engine dataset to build a machine learning model that estimates the **Remaining Useful Life (RUL)** of an engine.
 
-This is where predictive maintenance becomes important.
+Rather than predicting only whether an engine will fail, the model estimates the number of operating cycles remaining before failure.
 
-**The objective of this project is to predict the Remaining Useful Life (RUL) of a turbofan engine using its historical sensor measurements.**
+The project explores data preprocessing, feature engineering, regression modelling and model evaluation using Linear Regression and Random Forest.
 
-In simple terms:
+---
 
-> Given the sensor readings of an engine at its current operating cycle, can a machine learning model estimate how many more cycles it can operate before failure?
+## 01. The Problem
 
-# 2. Understanding the Problem
+Imagine an aircraft engine that has been operating for several hundred cycles.
 
-This is a supervised regression problem.
+Its sensors continuously record information such as temperature, pressure and other operating measurements. Over time, these measurements may show patterns associated with engine degradation.
 
-Instead of predicting a category such as healthy or unhealthy, the model predicts a numerical value representing the remaining operating cycles.
+The challenge is to understand these patterns and estimate how much operating life remains.
 
-The target variable is calculated as:
+This project addresses the following question:
+
+**Can we predict the remaining operating cycles of an aircraft engine using its sensor measurements?**
+
+The prediction can potentially support:
+
+- Better maintenance planning.
+- Early identification of engine degradation.
+- Reduction of unexpected equipment failures.
+- More informed maintenance scheduling.
+
+---
+
+## 02. Understanding Remaining Useful Life (RUL)
+
+Remaining Useful Life represents the number of operating cycles an engine has left before reaching failure.
+
+For this project, RUL is calculated using:
 
 \[
 RUL = \min(125,\;t_{failure}-t)
@@ -47,238 +65,402 @@ RUL = \min(125,\;t_{failure}-t)
 
 Where:
 
-- \(t_{failure}\): Final operating cycle before failure.
-- \(t\): Current operating cycle.
-- \(125\): Maximum RUL value used in this project.
+- \(t_{failure}\) represents the final operating cycle of an engine.
+- \(t\) represents its current operating cycle.
+- 125 is the maximum RUL value used in the project.
 
-For example, if an engine has 80 operating cycles remaining, its target RUL is 80.
+The target is capped at 125 cycles because early in an engine's life, the exact remaining lifetime is difficult to distinguish from sensor measurements.
 
-If it has more than 125 cycles remaining, the target is capped at 125.
+**Example:**
 
-# 3. Dataset
+If an engine has 80 cycles remaining, its RUL is 80. If it has 180 cycles remaining, its RUL is recorded as 125.
+
+This makes the task a supervised machine learning regression problem.
+
+---
+
+## 03. Dataset
 
 ### NASA C-MAPSS Turbofan Engine Degradation Dataset
 
 The project uses the FD001 subset of NASA's Commercial Modular Aero-Propulsion System Simulation (C-MAPSS) dataset.
 
-The dataset contains simulated run-to-failure records of turbofan engines.
-
-Each engine is monitored over multiple operating cycles, with sensor measurements recorded throughout its operating life.
+The dataset contains simulated run-to-failure data from turbofan engines. Sensor measurements are collected over successive operating cycles, allowing the degradation behaviour of individual engines to be studied.
 
 **Dataset source:**
 
 [NASA Prognostics Center of Excellence – Data Set Repository](https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/)
 
-The dataset provides the foundation for studying how engine measurements change as degradation progresses.
+### Dataset files
 
-# 4. Approach and Methodology
+| File | Purpose |
+|---|---|
+| `train_FD001.txt` | Training engine measurements |
+| `test_FD001.txt` | Test engine measurements |
+| `RUL_FD001.txt` | Actual remaining useful life for test engines |
 
-I divided the project into several stages, starting with understanding the sensor data and ending with evaluating the predictions.
+### Dataset overview
+
+| Description | Value |
+|---|---:|
+| Training records | 20,631 |
+| Test records | 13,096 |
+| Training engines | 100 |
+| Test engines | 100 |
+| Total recorded columns | 26 |
+| Operational settings | 3 |
+| Sensor measurements | 21 |
+
+The training dataset contains complete engine run-to-failure histories, while the test dataset contains partial operating histories.
+
+---
+
+## 04. Project Workflow
+
+The complete implementation follows an end-to-end machine learning workflow.
 
 ```mermaid
 flowchart TD
-    A["NASA C-MAPSS Dataset"] --> B["Data Exploration"]
-    B --> C["Data Preprocessing"]
-    C --> D["RUL Target Calculation"]
-    D --> E["Feature Engineering"]
-    E --> F["Model Training"]
-    F --> G["Linear Regression"]
-    F --> H["Random Forest"]
-    G --> I["Model Evaluation"]
-    H --> I
-    I --> J["RUL Prediction"]
+    A["NASA C-MAPSS Dataset"] --> B["Data Loading"]
+    B --> C["Exploratory Data Analysis"]
+    C --> D["Data Preprocessing"]
+    D --> E["RUL Target Calculation"]
+    E --> F["Feature Selection"]
+    F --> G["10-Cycle Rolling Mean"]
+    G --> H["Model Training"]
+    H --> I["Linear Regression"]
+    H --> J["Random Forest"]
+    I --> K["Validation and Comparison"]
+    J --> K
+    K --> L["Best Model Selection"]
+    L --> M["Final Test Prediction"]
+    M --> N["Evaluation and Model Saving"]
 ```
 
-### Stage 1 – Data Exploration
+---
 
-The first step was to understand the structure of the dataset.
+## 05. Data Exploration and Preprocessing
 
-I explored the operating cycles and sensor measurements to understand how the recorded values behave across different stages of engine operation.
+I started by loading the training, testing and RUL files using Pandas.
 
-### Stage 2 – Data Preprocessing
+The training dataset contains 20,631 observations across 100 engines.
 
-The dataset was prepared for machine learning.
+Before building the model, I examined the dataset to understand its structure and quality.
 
-The Remaining Useful Life target was calculated using the final operating cycle of each engine, with a maximum target value of 125 cycles.
+Some of the checks performed:
 
-### Stage 3 – Feature Engineering
+- Checked the dataset dimensions.
+- Examined sensor measurements and operating settings.
+- Checked for missing values.
+- Analysed the operating lifetime of individual engines.
 
-Raw sensor readings do not always clearly represent the underlying degradation pattern.
+**Missing value check:** The training dataset contained zero missing values.
 
-To capture additional information, I generated 10-cycle rolling averages of sensor measurements.
+I also examined the distribution of engine operating lifetimes.
 
-I also examined sensor variability and selected useful sensor features for model development.
+The observed engine lifetimes ranged from 128 to 362 operating cycles, with an average of approximately 206 cycles.
 
-### Stage 4 – Model Development
+---
 
-I experimented with two regression algorithms.
+## 06. Feature Engineering
 
-**Linear Regression**
+Raw sensor readings may not always provide enough information to understand how an engine is degrading.
 
-I used Linear Regression as a baseline model to establish an initial level of predictive performance.
+To capture additional information from the sensor measurements, I introduced rolling averages.
 
-**Random Forest Regressor**
+### Feature selection
 
-I then implemented Random Forest to model more complex relationships between sensor measurements and remaining engine life.
+Initially, the dataset contained 24 operational and sensor features, excluding the engine ID and cycle number.
 
-The performance of both models was compared using the same validation evaluation.
+Features that remained constant throughout the training data were removed because they did not provide useful variation for the model.
 
-### Stage 5 – Evaluation
+After this process, **17 informative features** were selected.
 
-The models were evaluated using three regression metrics:
+### Rolling average
 
-- MAE – Mean Absolute Error
-- RMSE – Root Mean Squared Error
-- R² – Coefficient of Determination
+A 10-cycle rolling mean was calculated for each selected feature, separately for each engine.
 
-# 5. Results and Model Performance
+This helps capture short-term trends in sensor measurements instead of relying only on individual readings.
 
-The validation results show that Random Forest performed better than Linear Regression across all three evaluation metrics.
+The final model input combines:
 
-### Validation Performance
+1. Current operating cycle.
+2. Current readings from 17 selected features.
+3. 10-cycle rolling means of the same 17 features.
+
+Therefore, the model uses 35 input columns.
+
+---
+
+## 07. Model Development
+
+I experimented with two regression algorithms to understand which one could estimate engine RUL more effectively.
+
+### Model 1: Linear Regression
+
+Linear Regression was implemented as a baseline model.
+
+It attempts to establish a linear relationship between sensor measurements and remaining useful life.
+
+This provided a reference point for comparing more complex models.
+
+### Model 2: Random Forest Regressor
+
+Random Forest was implemented to capture more complex relationships between sensor measurements and engine degradation.
+
+The model was configured with:
+
+| Parameter | Value |
+|---|---:|
+| Number of estimators | 100 |
+| Minimum samples per leaf | 5 |
+| Random state | 42 |
+| Parallel processing | Enabled |
+
+### Validation strategy
+
+I used `GroupShuffleSplit` with an 80:20 split.
+
+The grouping variable was `engine_id`.
+
+This ensures that observations from the same engine are not distributed between the training and validation sets.
+
+It is important because different observations from the same engine are related to its degradation history.
+
+---
+
+## 08. Model Evaluation and Results
+
+Both models were evaluated using three standard regression metrics.
+
+- **MAE:** Measures the average absolute difference between actual and predicted RUL.
+- **RMSE:** Penalizes larger prediction errors more heavily.
+- **R²:** Measures how much variation in the target is explained by the model.
+
+### Validation results
 
 | Model | MAE | RMSE | R² |
 |---|---:|---:|---:|
 | Linear Regression | 14.14 | 17.61 | 0.822 |
 | **Random Forest** | **10.18** | **15.63** | **0.860** |
 
-### Final Test Performance
+Random Forest achieved better validation performance across all three metrics.
 
-The selected Random Forest model was evaluated on 100 test engines.
+Based on the lowest validation RMSE, Random Forest was selected for the final test evaluation.
 
-| Evaluation Metric | Result |
+### Final test results
+
+The selected model was retrained using the complete training dataset and evaluated on the last observed cycle of each of the 100 test engines.
+
+| Metric | Final Result |
 |---|---:|
-| MAE | 14.88 cycles |
-| RMSE | 20.47 cycles |
+| Mean Absolute Error | 14.878 cycles |
+| Root Mean Squared Error | 20.466 cycles |
 | R² Score | 0.739 |
 
-### What do these numbers tell us?
+The final test results show that the model can capture useful relationships between sensor measurements and remaining engine life, although prediction errors remain for some engines.
 
-**MAE – 14.88 cycles**
+---
 
-On average, the absolute difference between the predicted and actual RUL values was approximately 14.88 cycles.
+## 09. Actual vs Predicted RUL
 
-**RMSE – 20.47 cycles**
+One of the important parts of this project was examining how closely the predicted remaining useful life matches the actual RUL values.
 
-RMSE gives greater weight to larger prediction errors. It helps understand how significantly incorrect predictions affect the overall model performance.
+The following graph compares the actual and predicted RUL across the 100 test engines.
 
-**R² – 0.739**
+<div align="center">
 
-The model achieved an R² score of 0.739 on the final test evaluation, indicating that it explains a substantial portion of the variation in the target values.
+<img src="results/rul_prediction.png" width="100%" alt="Actual versus Predicted Remaining Useful Life for 100 test engines"/>
 
-### My observation
+**Figure 1. Comparison of actual and predicted remaining useful life across test engines.**
 
-Random Forest provided better validation performance than the Linear Regression baseline.
+</div>
 
-However, the final test performance was lower than the validation performance. This is an important observation because a model should be evaluated on unseen data rather than judged only by its training or validation results.
+### Observations
 
-# 6. Technology Stack
+- The model captures several variations in remaining useful life across the test engines.
+- Predictions follow some of the changes in actual RUL values.
+- Noticeable differences occur for certain engines.
+- The graph highlights that predicting remaining useful life from sensor data is a challenging regression task.
 
-| Technology | Application |
+The visualization, together with the evaluation metrics, provides a better understanding of the model's predictive performance.
+
+---
+
+## 10. Technologies Used
+
+| Technology | Purpose |
 |---|---|
 | Python | Main programming language |
-| Jupyter Notebook | Experimentation and development |
-| Pandas | Data manipulation |
-| NumPy | Numerical operations |
-| Scikit-learn | Model development and evaluation |
+| Jupyter Notebook | Development and experimentation |
+| Pandas | Data loading and manipulation |
+| NumPy | Numerical computation |
 | Matplotlib | Data visualization |
+| Scikit-learn | Regression models and evaluation |
+| Joblib | Saving the trained model |
 
-# 7. Repository Structure
+---
+
+## 11. Project Structure
 
 ```text
 Jet-Engine-Failure-Predictor/
 │
 ├── data/
 │   └── raw/
+│       ├── train_FD001.txt
+│       ├── test_FD001.txt
+│       └── RUL_FD001.txt
 │
 ├── notebooks/
 │   └── engine_rul.ipynb
 │
 ├── results/
+│   ├── rul_prediction.png
+│   └── validation_scores.csv
+│
+├── models/
+│   └── rul_model.joblib
 │
 ├── requirements.txt
 │
 └── README.md
 ```
 
-# 8. Running the Project
+---
 
-You can reproduce the project on your local machine using the following steps.
+## 12. How to Run the Project
 
-### Clone the repository
+### Prerequisites
+
+- Python 3.x
+- Jupyter Notebook
+- Git
+
+### Step 1: Clone the repository
 
 ```bash
 git clone https://github.com/sidhuremo503/Jet-Engine-Failure-Predictor.git
 ```
 
-### Move into the project directory
+### Step 2: Navigate to the project directory
 
 ```bash
 cd Jet-Engine-Failure-Predictor
 ```
 
-### Install the required libraries
+### Step 3: Install the dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Launch Jupyter Notebook
+### Step 4: Open Jupyter Notebook
 
 ```bash
 jupyter notebook
 ```
 
-Open the following notebook:
+### Step 5: Execute the notebook
 
-`notebooks/engine_rul.ipynb`
+Open the notebook inside the `notebooks/` directory and execute the cells in sequence.
 
-Run all cells to explore the data, perform feature engineering, train the models and evaluate their performance.
+Make sure the three NASA dataset files are available inside `data/raw/` before running the notebook.
 
-# 9. Limitations
+---
 
-There are a few important limitations to consider:
+## 13. Model Saving
 
-- The experiments are based on simulated NASA C-MAPSS data rather than live aircraft engine measurements.
-- The current implementation focuses on the FD001 subset.
-- The model's performance on other operating conditions and datasets has not yet been established.
-- The predictions are estimates and should not be treated as direct evidence that an aircraft engine is safe to operate.
+After completing the final evaluation, the trained Random Forest model was saved using Joblib.
 
-# 10. Future Improvements
+```python
+import joblib
 
-There are several directions in which this project can be extended:
+joblib.dump(best, ROOT / "models" / "rul_model.joblib")
+```
 
-1. **Advanced Models:** Experiment with XGBoost and other ensemble learning methods.
-2. **Deep Learning:** Explore LSTM networks to learn temporal patterns from sequential sensor measurements.
-3. **Feature Analysis:** Investigate which sensors contribute most to RUL predictions.
-4. **Dataset Expansion:** Evaluate the approach on FD002, FD003 and FD004.
-5. **Visualization:** Develop an interactive dashboard to monitor engine health and predicted RUL.
-6. **Model Interpretability:** Use explainable AI techniques to understand the factors influencing predictions.
+The validation results were also exported as a CSV file for future reference.
 
-# 11. What I Learned
+```python
+results.to_csv(ROOT / "results" / "validation_scores.csv")
+```
 
-Working on this project helped me understand how machine learning can be applied to an engineering problem.
+This allows the trained estimator and evaluation results to be reused without repeating the complete training process.
 
-Some of the key concepts I worked with include:
+Note: The saved estimator expects the same feature engineering and column ordering used during training when making new predictions.
 
-- Exploring and understanding sensor-based datasets.
-- Preparing data for supervised learning.
-- Creating meaningful features from time-series measurements.
-- Understanding regression algorithms.
-- Comparing baseline and ensemble models.
-- Evaluating predictions using multiple regression metrics.
-- Understanding the practical challenges of predictive maintenance.
+---
 
-The most interesting part was moving beyond simply training a model and understanding how sensor measurements can be translated into useful predictions about equipment health.
+## 14. Limitations and Future Work
+
+Although the current model produces useful predictions, there are several opportunities to improve the project.
+
+### Current limitations
+
+- The experiments are limited to the FD001 dataset.
+- The dataset contains simulated engine measurements rather than live operational aircraft data.
+- The final test RMSE is higher than the validation RMSE.
+- The current implementation uses Random Forest and Linear Regression without exploring more advanced temporal models.
+
+### Future improvements
+
+**1. Advanced Machine Learning**
+
+Experiment with XGBoost and other ensemble methods to investigate whether prediction performance can be improved.
+
+**2. Deep Learning**
+
+Explore LSTM networks to learn degradation patterns from sequential sensor measurements.
+
+**3. Feature Importance**
+
+Investigate which sensors contribute most to the final RUL predictions.
+
+**4. Dataset Expansion**
+
+Extend the experiments to other NASA C-MAPSS subsets, including FD002, FD003 and FD004.
+
+**5. Interactive Dashboard**
+
+Develop an engine health monitoring dashboard to visualize sensor trends and predicted remaining useful life.
+
+**6. Model Explainability**
+
+Use explainable AI methods to better understand why the model produces particular predictions.
+
+---
+
+## 15. Key Takeaways
+
+This project gave me practical experience in applying machine learning to an engineering problem.
+
+Some of the important concepts I worked with include:
+
+- Understanding and exploring real-world-style sensor datasets.
+- Creating target variables for regression problems.
+- Performing feature selection and feature engineering.
+- Applying rolling averages to time-series sensor measurements.
+- Training and comparing different regression algorithms.
+- Using group-based validation to avoid engine-level data leakage.
+- Evaluating models using MAE, RMSE and R².
+- Saving trained models and experimental results.
+
+The main takeaway was understanding how raw sensor measurements can be transformed into useful information about the remaining operating life of an engineering system.
 
 ---
 
 <div align="center">
 
-### Built as a Machine Learning Project
+### From Sensor Data to Predictive Maintenance
 
-**From sensor measurements to remaining useful life predictions.**
+**Aircraft Engine Failure Prediction | NASA C-MAPSS FD001**
 
-[View Repository](https://github.com/sidhuremo503/Jet-Engine-Failure-Predictor)
+<br/>
+
+Built using Python, Data Analysis and Machine Learning.
+
+<br/>
+
+[View Source Code on GitHub](https://github.com/sidhuremo503/Jet-Engine-Failure-Predictor)
 
 </div>
